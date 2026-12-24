@@ -1,53 +1,35 @@
 pipeline {
-    agent any
-
-    parameters {
-        string(name: 'OWNER', defaultValue: 'user10', description: 'Your lab username (e.g., user10)')
-        string(name: 'APP_PORT', defaultValue: '8089', description: 'Your assigned app port')
-    }
-
-    stages {
-
-        stage('Init Variables') {
-            steps {
-                script {
-                    TARBALL = "sre-lab-${params.OWNER}-${env.BUILD_NUMBER}.tar.gz"
-                    SHA_FILE = "sre-lab-${params.OWNER}-${env.BUILD_NUMBER}.tar.gz.sha256"
-
-                    echo "Tarball: ${TARBALL}"
-                    echo "SHA File: ${SHA_FILE}"
-                }
-            }
-        }
-
-        stage('Test') {
-            steps {
-                dir('lab-exam') {
-                    sh '''
-                        python3 -m venv .venv
-                        . .venv/bin/activate
-
-                        # Install only needed packages
-                        pip install coverage pytest
-
-                        coverage run -m unittest discover -p "test_*.py"
-                        coverage xml -o coverage.xml
-                        coverage report
-                    '''
-                }
-            }
-        }
-
-        stage('Package') {
-            steps {
-                dir('lab-exam') {
-                    sh '''
-                        tar -czf "${TARBALL}" app.py Dockerfile
-                        sha256sum "${TARBALL}" > "${SHA_FILE}"
-                        cat "${SHA_FILE}"
-                    '''
-                }
-            }
-        }
-    }
+   agent any
+ 
+   parameters {
+       string(name: 'OWNER', defaultValue: 'user10', description: 'Your lab name, example user10')
+       string(name: 'APP_PORT', defaultValue: '8088', description: 'Your app port')
+   }
+ 
+   stages {
+       stage('Test') {
+           steps {
+               sh '''
+                   python3 -m venv .venv
+                   . .venv/bin/activate
+                   pip install coverage -r requirements.txt
+                   coverage run -m unittest discover -v
+                   coverage xml -o coverage.xml
+                   coverage report
+               '''
+           }
+       }
+ 
+       stage('Package') {
+           steps {
+               sh '''
+                   tar -czf sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz app.py requirements.txt Dockerfile
+                   sha256sum sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz > sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz.sha256
+                   ls -lh sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz*
+                   cat sre-lab-${OWNER}-${BUILD_NUMBER}.tar.gz.sha256
+               '''
+               archiveArtifacts artifacts: "sre-lab-${params.OWNER}-${env.BUILD_NUMBER}.tar.gz*", fingerprint: true
+           }
+       }
+   }
 }
