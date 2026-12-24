@@ -2,8 +2,8 @@ pipeline {
     agent { label 'linux-lab' }
  
     parameters {
-        string(name: 'OWNER', defaultValue: 'userN', description: 'Your lab username (e.g., user5)')
-        string(name: 'APP_PORT', defaultValue: '8080', description: 'Your assigned app port')
+        string(name: 'OWNER', defaultValue: 'user10', description: 'Your lab username (e.g., user10)')
+        string(name: 'APP_PORT', defaultValue: '8089', description: 'Your assigned app port')
     }
  
     environment {
